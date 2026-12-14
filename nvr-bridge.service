@@ -1,0 +1,13 @@
+[Unit]
+Description=nvr-bridge DomHouse (NVR email -> MQTT)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/nvr-bridge.env
+ExecStart=/opt/nvr-bridge/venv/bin/python /opt/nvr-bridge/nvr_bridge.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
