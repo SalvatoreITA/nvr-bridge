@@ -68,8 +68,9 @@ def send_msg(s, cmd, body):
 
 
 # ---- ricerca ----
-def search_window(ch, start, end, rec_type=2):
-    body = struct.pack("<IIIII", to_ts(start), to_ts(end), rec_type, ch, TOKEN)
+def search_window(ch, start, end, rec_type=5):
+    # campi: inizio, fine, CANALE, tipo registrazione (5 = tutte), token
+    body = struct.pack("<IIIII", to_ts(start), to_ts(end), ch, rec_type, TOKEN)
     items = []
     with socket.create_connection((NVR, PORT), timeout=10) as s:
         send_msg(s, CMD_SEARCH | (1 << 16), body)
@@ -82,9 +83,9 @@ def search_window(ch, start, end, rec_type=2):
                 print(f"  ! risposta inattesa cmd=0x{cmd:x} len={len(b)}")
                 break
             for i in range(0, len(b) - 31, 32):
-                disk, fileno, chan, _, seq, ts0, ts1, i0, i1, o0, o1 = struct.unpack_from(
+                disk, fileno, rtype, _, seq, ts0, ts1, i0, i1, o0, o1 = struct.unpack_from(
                     "<HHHBBIIIIII", b, i)
-                items.append(dict(disk=disk, file=fileno, ch=chan, seq=seq,
+                items.append(dict(disk=disk, file=fileno, ch=ch, rtype=rtype, seq=seq,
                                   start=from_ts(ts0), end=from_ts(ts1),
                                   i0=i0, i1=i1))
     return items
@@ -187,7 +188,7 @@ def main():
         items = search_day(a.ch, day)
         print(f"{len(items)} spezzoni, canale {a.ch}, {day}")
         for it in items:
-            print(f"  {it['start']:%H:%M:%S} -> {it['end']:%H:%M:%S}  ch={it['ch']}  {fname(it)}")
+            print(f"  {it['start']:%H:%M:%S} -> {it['end']:%H:%M:%S}  tipo={it['rtype']}  {fname(it)}")
         return
 
     if a.azione == "get":
